@@ -479,13 +479,18 @@ def main():
     chunk(b"IDAT", zlib.compress(bytes(raw), 9))
     chunk(b"IEND", b"")
 
-    out_paths = ["entry.png"]
-    if os.path.isdir("/output"):
-        out_paths.append("/output/entry.png")
-    for path in out_paths:
-        with open(path, "wb") as f:
-            f.write(bytes(png))
-    print("wrote %s (%d bytes)" % (", ".join(out_paths), len(png)))
+    # The grader runs with cwd "/" on a read-only filesystem and a writable
+    # output dir (MAKEFUN_OUTPUT_DIR, usually /output): never write a bare
+    # relative path, or the first open() fails and the run exits 1.
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or (
+        "/output" if os.path.isdir("/output")
+        else os.path.dirname(os.path.abspath(__file__)))
+    out_path = os.path.join(out_dir, "entry.png")
+    with open(out_path, "wb") as f:
+        f.write(bytes(png))
+    # The grader reads /output as another user: make the file world-readable.
+    os.chmod(out_path, 0o644)
+    print("wrote %s (%d bytes)" % (out_path, len(png)))
 
 
 if __name__ == "__main__":
